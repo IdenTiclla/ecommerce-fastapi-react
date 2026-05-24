@@ -1,0 +1,180 @@
+import { useEffect, useState } from "react";
+
+import Button from "../../components/ui/Button";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import Input from "../../components/ui/Input";
+import { useToast } from "../../components/ui/Toast";
+import { listCategories } from "../../services/api";
+import {
+  createCategory,
+  deleteCategory,
+  updateCategory,
+} from "../../services/adminApi";
+import type { Category } from "../../types";
+
+interface Draft {
+  name: string;
+  slug: string;
+}
+
+const empty: Draft = { name: "", slug: "" };
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+export default function Categorias() {
+  const toast = useToast();
+  const [items, setItems] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [draft, setDraft] = useState<Draft>(empty);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<Draft>(empty);
+  const [deleting, setDeleting] = useState<Category | null>(null);
+
+  const reload = async () => {
+    setLoading(true);
+    try {
+      setItems(await listCategories());
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    reload();
+  }, []);
+
+  const onCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await createCategory({ name: draft.name, slug: draft.slug || slugify(draft.name) });
+      setDraft(empty);
+      toast.success("Categoría creada.");
+      reload();
+    } catch (err) {
+      toast.error(errorMessage(err) ?? "No se pudo crear la categoría.");
+    }
+  };
+
+  const startEdit = (c: Category) => {
+    setEditingId(c.id);
+    setEditDraft({ name: c.name, slug: c.slug });
+  };
+
+  const onUpdate = async (id: number) => {
+    try {
+      await updateCategory(id, editDraft);
+      setEditingId(null);
+      toast.success("Categoría actualizada.");
+      reload();
+    } catch (err) {
+      toast.error(errorMessage(err) ?? "No se pudo actualizar.");
+    }
+  };
+
+  const onDelete = async () => {
+    if (!deleting) return;
+    try {
+      await deleteCategory(deleting.id);
+      toast.success("Categoría eliminada.");
+      setDeleting(null);
+      reload();
+    } catch (err) {
+      toast.error(errorMessage(err) ?? "No se pudo eliminar.");
+      setDeleting(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Categorías</h1>
+
+      <form
+        onSubmit={onCreate}
+        className="bg-white rounded-xl shadow-sm p-4 grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end"
+      >
+        <Input
+          label="Nombre"
+          value={draft.name}
+          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          required
+        />
+        <Input
+          label="Slug"
+          placeholder={draft.name ? slugify(draft.name) : "ej. lacteos"}
+          value={draft.slug}
+          onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
+        />
+        <Button type="submit">Crear</Button>
+      </form>
+
+      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        {loading && <p className="p-4">Cargando…</p>}
+        {!loading && items.length === 0 && <p className="p-4">No hay categorías.</p>}
+        <ul className="divide-y divide-slate-100">
+          {items.map((c) => (
+            <li key={c.id} className="p-3 flex flex-col md:flex-row md:items-center gap-3">
+              {editingId === c.id ? (
+                <>
+                  <Input
+                    value={editDraft.name}
+                    onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
+                    className="md:flex-1"
+                  />
+                  <Input
+                    value={editDraft.slug}
+                    onChange={(e) => setEditDraft({ ...editDraft, slug: e.target.value })}
+                    className="md:flex-1"
+                  />
+                  <div className="flex gap-2">
+                    <Button onClick={() => onUpdate(c.id)}>Guardar</Button>
+                    <Button variant="secondary" onClick={() => setEditingId(null)}>
+                      Cancelar
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex-1">
+                    <p className="font-medium">{c.name}</p>
+                    <p className="text-xs text-slate-500">/{c.slug}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="secondary" onClick={() => startEdit(c)}>
+                      Editar
+                    </Button>
+                    <Button variant="danger" onClick={() => setDeleting(c)}>
+                      Eliminar
+                    </Button>
+                  </div>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <ConfirmDialog
+        open={!!deleting}
+        title={`Eliminar "${deleting?.name}"?`}
+        message="Esta acción no se puede deshacer. Si la categoría tiene productos, no podrá eliminarse."
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={onDelete}
+        onCancel={() => setDeleting(null)}
+      />
+    </div>
+  );
+}
+
+function errorMessage(err: unknown): string | null {
+  const detail = (err as { response?: { data?: { detail?: string } } } | null)?.response?.data
+    ?.detail;
+  return typeof detail === "string" ? detail : null;
+}
