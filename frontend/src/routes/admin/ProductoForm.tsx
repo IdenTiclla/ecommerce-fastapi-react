@@ -25,6 +25,41 @@ function slugify(value: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+function buildHierarchicalCategories(cats: Category[]): Category[] {
+  const result: Category[] = [];
+  const map = new Map<number | null, Category[]>();
+  
+  cats.forEach((c) => {
+    const parentId = c.parent_id ?? null;
+    if (!map.has(parentId)) {
+      map.set(parentId, []);
+    }
+    map.get(parentId)!.push(c);
+  });
+  
+  const main = map.get(null) ?? [];
+  main.sort((a, b) => a.name.localeCompare(b.name));
+  
+  function traverse(parentId: number, depth: number) {
+    const children = map.get(parentId) ?? [];
+    children.sort((a, b) => a.name.localeCompare(b.name));
+    children.forEach((c) => {
+      result.push({
+        ...c,
+        name: "  ".repeat(depth) + "— " + c.name,
+      });
+      traverse(c.id, depth + 1);
+    });
+  }
+  
+  main.forEach((c) => {
+    result.push(c);
+    traverse(c.id, 1);
+  });
+  
+  return result;
+}
+
 interface FormState {
   name: string;
   slug: string;
@@ -59,7 +94,9 @@ export default function ProductoForm() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    listCategories().then(setCategories).catch(() => undefined);
+    listCategories()
+      .then((cats) => setCategories(buildHierarchicalCategories(cats)))
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {

@@ -32,6 +32,7 @@ export async function login(username: string, password: string): Promise<LoginRe
 export interface CategoryPayload {
   name: string;
   slug: string;
+  parent_id?: number | null;
 }
 
 export async function createCategory(payload: CategoryPayload): Promise<Category> {

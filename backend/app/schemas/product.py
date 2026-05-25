@@ -33,6 +33,7 @@ class ProductBase(BaseModel):
 class ProductListItem(ProductBase):
     category: CategoryRead
     thumbnail_url: str | None = None
+    images: list[ProductImageRead] = []
 
 
 class ProductRead(ProductBase):

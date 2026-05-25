@@ -4,6 +4,7 @@ export interface Category {
   id: number;
   name: string;
   slug: string;
+  parent_id?: number | null;
 }
 
 export interface ProductImage {
@@ -22,6 +23,7 @@ export interface ProductListItem {
   status: ProductStatus;
   category: Category;
   thumbnail_url: string | null;
+  images: ProductImage[];
 }
 
 export interface ProductDetail extends ProductListItem {

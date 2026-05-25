@@ -7,3 +7,4 @@ class CategoryRead(BaseModel):
     id: int
     name: str
     slug: str
+    parent_id: int | None = None

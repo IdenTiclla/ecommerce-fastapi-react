@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Input from "../../components/ui/Input";
+import Select from "../../components/ui/Select";
 import { useToast } from "../../components/ui/Toast";
 import { listCategories } from "../../services/api";
 import {
@@ -15,9 +16,10 @@ import type { Category } from "../../types";
 interface Draft {
   name: string;
   slug: string;
+  parent_id: string;
 }
 
-const empty: Draft = { name: "", slug: "" };
+const empty: Draft = { name: "", slug: "", parent_id: "" };
 
 function slugify(value: string): string {
   return value
@@ -53,7 +55,11 @@ export default function Categorias() {
   const onCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createCategory({ name: draft.name, slug: draft.slug || slugify(draft.name) });
+      await createCategory({
+        name: draft.name,
+        slug: draft.slug || slugify(draft.name),
+        parent_id: draft.parent_id ? Number(draft.parent_id) : null,
+      });
       setDraft(empty);
       toast.success("Categoría creada.");
       reload();
@@ -64,12 +70,20 @@ export default function Categorias() {
 
   const startEdit = (c: Category) => {
     setEditingId(c.id);
-    setEditDraft({ name: c.name, slug: c.slug });
+    setEditDraft({
+      name: c.name,
+      slug: c.slug,
+      parent_id: c.parent_id ? String(c.parent_id) : "",
+    });
   };
 
   const onUpdate = async (id: number) => {
     try {
-      await updateCategory(id, editDraft);
+      await updateCategory(id, {
+        name: editDraft.name,
+        slug: editDraft.slug,
+        parent_id: editDraft.parent_id ? Number(editDraft.parent_id) : null,
+      });
       setEditingId(null);
       toast.success("Categoría actualizada.");
       reload();
@@ -97,7 +111,7 @@ export default function Categorias() {
 
       <form
         onSubmit={onCreate}
-        className="bg-white rounded-xl shadow-sm p-4 grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end"
+        className="bg-white rounded-xl shadow-sm p-4 grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end"
       >
         <Input
           label="Nombre"
@@ -111,6 +125,18 @@ export default function Categorias() {
           value={draft.slug}
           onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
         />
+        <Select
+          label="Categoría Padre"
+          value={draft.parent_id}
+          onChange={(e) => setDraft({ ...draft, parent_id: e.target.value })}
+        >
+          <option value="">Ninguna (Categoría Principal)</option>
+          {items.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
         <Button type="submit">Crear</Button>
       </form>
 
@@ -118,45 +144,69 @@ export default function Categorias() {
         {loading && <p className="p-4">Cargando…</p>}
         {!loading && items.length === 0 && <p className="p-4">No hay categorías.</p>}
         <ul className="divide-y divide-slate-100">
-          {items.map((c) => (
-            <li key={c.id} className="p-3 flex flex-col md:flex-row md:items-center gap-3">
-              {editingId === c.id ? (
-                <>
-                  <Input
-                    value={editDraft.name}
-                    onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
-                    className="md:flex-1"
-                  />
-                  <Input
-                    value={editDraft.slug}
-                    onChange={(e) => setEditDraft({ ...editDraft, slug: e.target.value })}
-                    className="md:flex-1"
-                  />
-                  <div className="flex gap-2">
-                    <Button onClick={() => onUpdate(c.id)}>Guardar</Button>
-                    <Button variant="secondary" onClick={() => setEditingId(null)}>
-                      Cancelar
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex-1">
-                    <p className="font-medium">{c.name}</p>
-                    <p className="text-xs text-slate-500">/{c.slug}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="secondary" onClick={() => startEdit(c)}>
-                      Editar
-                    </Button>
-                    <Button variant="danger" onClick={() => setDeleting(c)}>
-                      Eliminar
-                    </Button>
-                  </div>
-                </>
-              )}
-            </li>
-          ))}
+          {items.map((c) => {
+            const parentName = items.find((p) => p.id === c.parent_id)?.name;
+            return (
+              <li key={c.id} className="p-3 flex flex-col md:flex-row md:items-center gap-3">
+                {editingId === c.id ? (
+                  <>
+                    <Input
+                      value={editDraft.name}
+                      onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
+                      className="md:flex-1"
+                    />
+                    <Input
+                      value={editDraft.slug}
+                      onChange={(e) => setEditDraft({ ...editDraft, slug: e.target.value })}
+                      className="md:flex-1"
+                    />
+                    <Select
+                      value={editDraft.parent_id}
+                      onChange={(e) => setEditDraft({ ...editDraft, parent_id: e.target.value })}
+                      className="md:flex-1"
+                    >
+                      <option value="">Ninguna (Categoría Principal)</option>
+                      {items
+                        .filter((other) => other.id !== c.id)
+                        .map((other) => (
+                          <option key={other.id} value={other.id}>
+                            {other.name}
+                          </option>
+                        ))}
+                    </Select>
+                    <div className="flex gap-2">
+                      <Button onClick={() => onUpdate(c.id)}>Guardar</Button>
+                      <Button variant="secondary" onClick={() => setEditingId(null)}>
+                        Cancelar
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex-1">
+                      <p className="font-medium">
+                        {c.name}
+                        {parentName && (
+                          <span className="ml-2 text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
+                            Subcategoría de {parentName}
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-slate-500">/{c.slug}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="secondary" onClick={() => startEdit(c)}>
+                        Editar
+                      </Button>
+                      <Button variant="danger" onClick={() => setDeleting(c)}>
+                        Eliminar
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
 
