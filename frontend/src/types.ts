@@ -37,3 +37,32 @@ export interface Paginated<T> {
   page: number;
   page_size: number;
 }
+
+export type OrderStatus = "pending" | "completed" | "cancelled";
+
+export interface OrderItem {
+  id: number;
+  product_id: number;
+  quantity: number;
+  price_cents: number;
+  price: number;
+  product_name: string;
+  product_slug: string;
+  thumbnail_url: string | null;
+}
+
+export interface Order {
+  id: number;
+  token: string;
+  customer_name: string;
+  customer_phone: string;
+  delivery_method: "envio" | "retiro";
+  delivery_address: string | null;
+  notes: string | null;
+  status: OrderStatus;
+  subtotal_cents: number;
+  subtotal: number;
+  created_at: string;
+  updated_at: string;
+  items: OrderItem[];
+}

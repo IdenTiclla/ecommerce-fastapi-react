@@ -10,9 +10,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-os.environ.setdefault("DATABASE_URL", "sqlite+pysqlite:///:memory:")
-os.environ.setdefault("JWT_SECRET", "test-secret")
-os.environ.setdefault("APP_ENV", "test")
+os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
+os.environ["JWT_SECRET"] = "test-secret"
+os.environ["APP_ENV"] = "test"
 
 from app import models  # noqa: E402,F401  (register mappers)
 from app.api.deps import db_session  # noqa: E402
@@ -33,9 +33,11 @@ def tmp_media(monkeypatch: pytest.MonkeyPatch) -> Generator[Path, None, None]:
 
 @pytest.fixture()
 def db_engine():
+    from sqlalchemy.pool import StaticPool
     engine = create_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
         future=True,
     )
     core_db.Base.metadata.create_all(engine)

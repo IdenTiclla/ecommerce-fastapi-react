@@ -7,6 +7,7 @@ const ADMIN_LINKS = [
   { to: "/admin", label: "Inicio", end: true },
   { to: "/admin/productos", label: "Productos" },
   { to: "/admin/categorias", label: "Categorías" },
+  { to: "/admin/pedidos", label: "Pedidos" },
 ];
 
 export default function AdminLayout() {

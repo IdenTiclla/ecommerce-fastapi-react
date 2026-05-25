@@ -7,10 +7,13 @@ import Carrito from "./routes/Carrito";
 import Catalogo from "./routes/Catalogo";
 import Home from "./routes/Home";
 import Producto from "./routes/Producto";
+import MisPedidos from "./routes/MisPedidos";
+import SeguimientoPedido from "./routes/SeguimientoPedido";
 import AdminLayout from "./routes/admin/AdminLayout";
 import Categorias from "./routes/admin/Categorias";
 import Dashboard from "./routes/admin/Dashboard";
 import AdminLogin from "./routes/admin/Login";
+import Pedidos from "./routes/admin/Pedidos";
 import ProductoForm from "./routes/admin/ProductoForm";
 import Productos from "./routes/admin/Productos";
 
@@ -32,6 +35,7 @@ export default function App() {
           <Route path="productos/nuevo" element={<ProductoForm />} />
           <Route path="productos/:id" element={<ProductoForm />} />
           <Route path="categorias" element={<Categorias />} />
+          <Route path="pedidos" element={<Pedidos />} />
         </Route>
 
         <Route element={<Layout />}>
@@ -39,6 +43,8 @@ export default function App() {
           <Route path="/catalogo" element={<Catalogo />} />
           <Route path="/producto/:slug" element={<Producto />} />
           <Route path="/carrito" element={<Carrito />} />
+          <Route path="/mis-pedidos" element={<MisPedidos />} />
+          <Route path="/pedido/:id" element={<SeguimientoPedido />} />
           <Route
             path="*"
             element={

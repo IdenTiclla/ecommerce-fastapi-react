@@ -6,6 +6,7 @@ import { selectCartCount, useCartStore } from "../store/cartStore";
 const NAV_LINKS = [
   { to: "/", label: "Inicio" },
   { to: "/catalogo", label: "Catálogo" },
+  { to: "/mis-pedidos", label: "Mis Pedidos" },
 ];
 
 export default function Layout() {
