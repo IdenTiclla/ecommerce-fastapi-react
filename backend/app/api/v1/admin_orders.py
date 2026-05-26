@@ -67,3 +67,19 @@ def update_order_status(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error inesperado al actualizar el estado: {str(e)}",
         )
+
+
+@router.get("/{order_id}", response_model=OrderAdminRead)
+def get_order(
+    order_id: int,
+    db: Session = Depends(db_session),
+) -> OrderAdminRead:
+    repo = OrderRepository(db)
+    order = repo.get(order_id)
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Pedido no encontrado.",
+        )
+    return serialize_order(order)
+

@@ -127,3 +127,9 @@ export async function updateOrderStatus(orderId: number, status: OrderStatus): P
   const { data } = await api.patch<Order>(`/admin/orders/${orderId}/status`, { status });
   return data;
 }
+
+export async function getAdminOrder(orderId: number): Promise<Order> {
+  const { data } = await api.get<Order>(`/admin/orders/${orderId}`);
+  return data;
+}
+

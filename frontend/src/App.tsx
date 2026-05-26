@@ -14,6 +14,7 @@ import Categorias from "./routes/admin/Categorias";
 import Dashboard from "./routes/admin/Dashboard";
 import AdminLogin from "./routes/admin/Login";
 import Pedidos from "./routes/admin/Pedidos";
+import PedidoDetalle from "./routes/admin/PedidoDetalle";
 import ProductoForm from "./routes/admin/ProductoForm";
 import Productos from "./routes/admin/Productos";
 
@@ -36,7 +37,9 @@ export default function App() {
           <Route path="productos/:id" element={<ProductoForm />} />
           <Route path="categorias" element={<Categorias />} />
           <Route path="pedidos" element={<Pedidos />} />
+          <Route path="pedidos/:id" element={<PedidoDetalle />} />
         </Route>
+
 
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
