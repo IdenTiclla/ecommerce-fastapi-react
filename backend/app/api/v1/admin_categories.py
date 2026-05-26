@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import db_session, get_current_admin
+from app.models import Category
 from app.repositories.category_repo import CategoryRepository
 from app.schemas import CategoryRead
 from app.schemas.admin import CategoryCreate, CategoryUpdate
@@ -20,7 +22,11 @@ def create_category(payload: CategoryCreate, db: Session = Depends(db_session)) 
         raise HTTPException(status_code=409, detail="Slug already in use")
     if repo.get_by_name(payload.name):
         raise HTTPException(status_code=409, detail="Name already in use")
-    category = repo.create(name=payload.name, slug=payload.slug)
+    if payload.parent_id:
+        parent = repo.get(payload.parent_id)
+        if not parent:
+            raise HTTPException(status_code=404, detail="Parent category not found")
+    category = repo.create(name=payload.name, slug=payload.slug, parent_id=payload.parent_id)
     db.commit()
     return CategoryRead.model_validate(category)
 
@@ -39,7 +45,24 @@ def update_category(
     if payload.name != category.name and repo.get_by_name(payload.name):
         raise HTTPException(status_code=409, detail="Name already in use")
 
-    repo.update(category, name=payload.name, slug=payload.slug)
+    if payload.parent_id:
+        if payload.parent_id == category_id:
+            raise HTTPException(status_code=400, detail="A category cannot be its own parent")
+        parent = repo.get(payload.parent_id)
+        if not parent:
+            raise HTTPException(status_code=404, detail="Parent category not found")
+        
+        # Check recursive loop
+        to_check = [category_id]
+        while to_check:
+            sub_ids = list(db.scalars(select(Category.id).where(Category.parent_id.in_(to_check))).all())
+            if not sub_ids:
+                break
+            if payload.parent_id in sub_ids:
+                raise HTTPException(status_code=400, detail="Circular parent relationship detected")
+            to_check = sub_ids
+
+    repo.update(category, name=payload.name, slug=payload.slug, parent_id=payload.parent_id)
     db.commit()
     return CategoryRead.model_validate(category)
 

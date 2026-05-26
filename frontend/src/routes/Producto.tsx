@@ -228,7 +228,12 @@ export default function Producto() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <span className="text-sm text-emerald-700">{product.category.name}</span>
+        <Link
+          to={`/catalogo?category=${product.category.slug}`}
+          className="text-sm font-semibold text-emerald-700 hover:text-emerald-900 hover:underline w-fit"
+        >
+          {product.category.name}
+        </Link>
         <h1 className="text-2xl font-bold">{product.name}</h1>
         <p className="text-2xl font-semibold">{formatPrice(product.price_cents)}</p>
         {product.description && (

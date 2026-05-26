@@ -20,15 +20,16 @@ class CategoryRepository:
     def get_by_name(self, name: str) -> Category | None:
         return self.db.scalar(select(Category).where(Category.name == name))
 
-    def create(self, *, name: str, slug: str) -> Category:
-        category = Category(name=name, slug=slug)
+    def create(self, *, name: str, slug: str, parent_id: int | None = None) -> Category:
+        category = Category(name=name, slug=slug, parent_id=parent_id)
         self.db.add(category)
         self.db.flush()
         return category
 
-    def update(self, category: Category, *, name: str, slug: str) -> Category:
+    def update(self, category: Category, *, name: str, slug: str, parent_id: int | None = None) -> Category:
         category.name = name
         category.slug = slug
+        category.parent_id = parent_id
         self.db.flush()
         return category
 

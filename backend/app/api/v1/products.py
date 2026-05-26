@@ -29,6 +29,10 @@ def _to_list_item(product) -> ProductListItem:
         status=product.status,
         category=CategoryRead.model_validate(product.category),
         thumbnail_url=_absolute(thumb) if thumb else None,
+        images=[
+            ProductImageRead(id=i.id, image_url=_absolute(i.image_url), sort_order=i.sort_order)
+            for i in product.images
+        ],
     )
 
 

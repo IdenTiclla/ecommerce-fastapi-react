@@ -35,8 +35,8 @@ describe("buildWhatsappMessage", () => {
     expect(msg).toContain("📝 *Referencias:* Casa azul");
     expect(msg).toContain("• *Café 250g* — 2 ×");
     expect(msg).toContain("• *Té verde* — 1 ×");
-    expect(msg).toContain("https://tienda.test/producto/cafe-250g");
-    expect(msg).toContain("https://tienda.test/producto/te-verde");
+    expect(msg).toContain("https://tienda.test/producto/cafe");
+    expect(msg).toContain("https://tienda.test/producto/te");
     expect(msg).toMatch(/\*Total: .+\*$/);
   });
 

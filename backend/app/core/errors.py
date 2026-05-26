@@ -47,9 +47,19 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def validation_exception_handler(
         _: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        errors = []
+        for err in exc.errors():
+            cleaned = dict(err)
+            if "ctx" in cleaned and isinstance(cleaned["ctx"], dict):
+                ctx = dict(cleaned["ctx"])
+                if "error" in ctx:
+                    ctx["error"] = str(ctx["error"])
+                cleaned["ctx"] = ctx
+            errors.append(cleaned)
+            
         return _error_response(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
-            exc.errors(),
+            errors,
             code="validation_error",
         )
 

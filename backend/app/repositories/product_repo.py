@@ -40,8 +40,23 @@ class ProductRepository:
         count_stmt = select(func.count(Product.id))
 
         if category_slug:
-            stmt = stmt.join(Category).where(Category.slug == category_slug)
-            count_stmt = count_stmt.join(Category).where(Category.slug == category_slug)
+            cat_stmt = select(Category).where(Category.slug == category_slug)
+            category = self.db.scalar(cat_stmt)
+            if category:
+                category_ids = [category.id]
+                to_check = [category.id]
+                while to_check:
+                    sub_stmt = select(Category.id).where(Category.parent_id.in_(to_check))
+                    sub_ids = list(self.db.scalars(sub_stmt).all())
+                    if not sub_ids:
+                        break
+                    category_ids.extend(sub_ids)
+                    to_check = sub_ids
+                stmt = stmt.where(Product.category_id.in_(category_ids))
+                count_stmt = count_stmt.where(Product.category_id.in_(category_ids))
+            else:
+                stmt = stmt.where(Product.category_id == -1)
+                count_stmt = count_stmt.where(Product.category_id == -1)
 
         if query:
             like = f"%{query.lower()}%"

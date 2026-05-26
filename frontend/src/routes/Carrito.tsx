@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
-import { resolveMedia } from "../services/api";
+import { createOrder, resolveMedia } from "../services/api";
 import { selectSubtotalCents, useCartStore } from "../store/cartStore";
 import { formatPrice } from "../utils/format";
 import {
@@ -28,6 +28,8 @@ export default function Carrito() {
 
   const [customer, setCustomer] = useState<CustomerInfo>(EMPTY_CUSTOMER);
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   if (lines.length === 0) {
     return (
@@ -57,15 +59,59 @@ export default function Carrito() {
   };
   const isValid = !errors.fullName && !errors.phone && !errors.address;
 
-  const onCheckout = () => {
+  const onCheckout = async () => {
     setSubmitted(true);
     if (!isValid) return;
-    const message = buildWhatsappMessage(lines, {
-      customer: { ...customer, fullName: customer.fullName.trim(), phone: customer.phone.trim() },
-      subtotalCents: subtotal,
-      productUrlBase: window.location.origin,
-    });
-    window.open(buildWhatsappUrl(message), "_blank", "noopener");
+    setLoading(true);
+
+    try {
+      const items = lines.map((l) => ({
+        product_id: l.id,
+        quantity: l.qty,
+      }));
+
+      const order = await createOrder({
+        customer_name: customer.fullName.trim(),
+        customer_phone: customer.phone.trim(),
+        delivery_method: customer.delivery,
+        delivery_address: customer.delivery === "envio" ? customer.address.trim() : null,
+        notes: customer.delivery === "envio" && customer.notes ? customer.notes.trim() : null,
+        items,
+      });
+
+      const existingOrdersStr = localStorage.getItem("pbm-guest-orders");
+      const existingOrders = existingOrdersStr ? JSON.parse(existingOrdersStr) : [];
+      const newOrderRecord = {
+        id: order.id,
+        token: order.token,
+        created_at: order.created_at,
+        subtotal_cents: order.subtotal_cents,
+      };
+      localStorage.setItem("pbm-guest-orders", JSON.stringify([newOrderRecord, ...existingOrders]));
+
+      const message = buildWhatsappMessage(lines, {
+        customer: { ...customer, fullName: customer.fullName.trim(), phone: customer.phone.trim() },
+        subtotalCents: subtotal,
+        productUrlBase: window.location.origin,
+      });
+
+      const orderHeader = `*Nuevo Pedido #${order.id}*\n`;
+      const trackingUrl = `${window.location.origin}/pedido/${order.id}?token=${order.token}`;
+      const orderFooter = `\n\n🔗 *Seguimiento de tu pedido:* \n${trackingUrl}`;
+      const fullMessage = orderHeader + message.replace(/^\*Nuevo pedido\*\n\n/, "") + orderFooter;
+
+      window.open(buildWhatsappUrl(fullMessage), "_blank", "noopener");
+      clear();
+      navigate(`/pedido/${order.id}?token=${order.token}`);
+    } catch (err: any) {
+      console.error(err);
+      alert(
+        err?.response?.data?.detail ||
+          "Hubo un error al crear tu pedido. Revisa que haya stock disponible."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const showError = (key: keyof typeof errors) => submitted && errors[key];
@@ -255,10 +301,17 @@ export default function Carrito() {
         <button
           type="button"
           onClick={onCheckout}
-          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-lg disabled:bg-slate-300"
-          disabled={submitted && !isValid}
+          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-lg disabled:bg-slate-300 flex items-center justify-center gap-2"
+          disabled={loading || (submitted && !isValid)}
         >
-          Pedir por WhatsApp
+          {loading ? (
+            <>
+              <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              Procesando pedido...
+            </>
+          ) : (
+            "Pedir por WhatsApp"
+          )}
         </button>
         {submitted && !isValid && (
           <p role="alert" className="text-sm text-red-600">

@@ -6,6 +6,8 @@ import type {
   ProductImage,
   ProductListItem,
   ProductStatus,
+  Order,
+  OrderStatus,
 } from "../types";
 
 export async function listAdminProducts(params: { q?: string; page?: number; pageSize?: number } = {}): Promise<Paginated<ProductListItem>> {
@@ -32,6 +34,7 @@ export async function login(username: string, password: string): Promise<LoginRe
 export interface CategoryPayload {
   name: string;
   slug: string;
+  parent_id?: number | null;
 }
 
 export async function createCategory(payload: CategoryPayload): Promise<Category> {
@@ -108,3 +111,25 @@ export async function uploadProductImage(
 export async function deleteProductImage(imageId: number): Promise<void> {
   await api.delete(`/admin/images/${imageId}`);
 }
+
+export async function listAdminOrders(params: { status?: OrderStatus | ""; page?: number; pageSize?: number } = {}): Promise<Paginated<Order>> {
+  const { data } = await api.get<Paginated<Order>>("/admin/orders", {
+    params: {
+      status: params.status || undefined,
+      page: params.page,
+      page_size: params.pageSize,
+    },
+  });
+  return data;
+}
+
+export async function updateOrderStatus(orderId: number, status: OrderStatus): Promise<Order> {
+  const { data } = await api.patch<Order>(`/admin/orders/${orderId}/status`, { status });
+  return data;
+}
+
+export async function getAdminOrder(orderId: number): Promise<Order> {
+  const { data } = await api.get<Order>(`/admin/orders/${orderId}`);
+  return data;
+}
+

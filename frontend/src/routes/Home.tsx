@@ -51,20 +51,22 @@ export default function Home() {
         </Link>
       </section>
 
-      {categories.length > 0 && (
+      {categories.filter((c) => !c.parent_id).length > 0 && (
         <section aria-label="Categorías">
           <h2 className="text-lg font-semibold mb-3">Categorías</h2>
           <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {categories.map((c) => (
-              <li key={c.id}>
-                <Link
-                  to={`/catalogo?category=${c.slug}`}
-                  className="block bg-white rounded-lg p-4 text-center shadow-sm hover:shadow-md"
-                >
-                  {c.name}
-                </Link>
-              </li>
-            ))}
+            {categories
+              .filter((c) => !c.parent_id)
+              .map((c) => (
+                <li key={c.id}>
+                  <Link
+                    to={`/catalogo?category=${c.slug}`}
+                    className="block bg-white rounded-lg p-4 text-center shadow-sm hover:shadow-md"
+                  >
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
           </ul>
         </section>
       )}

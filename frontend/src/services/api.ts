@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import { useAuthStore } from "../store/authStore";
-import type { Category, Paginated, ProductDetail, ProductListItem } from "../types";
+import type { Category, Paginated, ProductDetail, ProductListItem, Order } from "../types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1";
 const MEDIA_URL = import.meta.env.VITE_MEDIA_URL ?? "http://localhost:8000/media";
@@ -73,5 +73,29 @@ export async function listProducts(
 
 export async function getProduct(slug: string): Promise<ProductDetail> {
   const { data } = await api.get<ProductDetail>(`/products/${slug}`);
+  return data;
+}
+
+export interface CreateOrderPayload {
+  customer_name: string;
+  customer_phone: string;
+  delivery_method: "envio" | "retiro";
+  delivery_address?: string | null;
+  notes?: string | null;
+  items: {
+    product_id: number;
+    quantity: number;
+  }[];
+}
+
+export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
+  const { data } = await api.post<Order>("/orders", payload);
+  return data;
+}
+
+export async function trackOrder(orderId: number, token: string): Promise<Order> {
+  const { data } = await api.get<Order>(`/orders/${orderId}`, {
+    params: { token },
+  });
   return data;
 }
