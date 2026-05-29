@@ -40,3 +40,4 @@ media/products/*
 
 # Browser Automation & MCP
 .playwright-mcp/
+.agents/mcp_config.json
